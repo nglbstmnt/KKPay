@@ -24,7 +24,6 @@ export type SplitAction =
   | { type: "addPerson" }
   | { type: "renamePerson"; personId: PersonId; name: string }
   | { type: "removePerson"; personId: PersonId }
-  | { type: "restorePeopleNames"; names: string[] }
   | { type: "setPersonPercent"; personId: PersonId; percent: number }
   | { type: "togglePayer"; personId: PersonId }
   | { type: "setPaidOverride"; personId: PersonId; value: string };
@@ -49,7 +48,7 @@ function toAmountText(amount: number): string {
 
 /**
  * Turns scanned lines into editable items with fresh ids, shared by everyone and paid by the main payer.
- * Returns the items and the next free id. Used by `loadReceipt` and `loadDemo`.
+ * Returns the items and the next free id. Used by `loadReceipt` and `createDemoState`.
  */
 function createItems(scannedItems: ScannedItem[], firstId: number): { items: ReceiptItem[]; nextId: number } {
   const items = scannedItems.map((scannedItem, index) => ({
@@ -63,8 +62,26 @@ function createItems(scannedItems: ScannedItem[], firstId: number): { items: Rec
 }
 
 /**
- * Builds the starting state: four sample people and the sample receipt,
- * with Ikaw left off the Soju to show the by-item split. Used as the splitter's initial state.
+ * Builds a blank "new hatian": no items, no merchant and no barkada yet.
+ * Used as the splitter's initial state.
+ */
+export function createEmptyState(): SplitState {
+  return {
+    merchant: "",
+    items: [],
+    extraCharges: "0",
+    tipPercent: "0",
+    mode: "equal",
+    people: [],
+    payerIds: [],
+    paidOverrides: {},
+    nextId: 1,
+  };
+}
+
+/**
+ * Builds the sample hatian: four people and the sample receipt,
+ * with Ikaw left off the Soju to show the by-item split. Used by "Sample resibo" and the tests.
  */
 export function createDemoState(): SplitState {
   const people: Person[] = defaultNames.map((name, index) => ({ id: index + 1, name, percent: 25 }));
@@ -116,7 +133,6 @@ function toggleSharer(item: ReceiptItem, personIds: PersonId[], personId: Person
  * Returns the new state. Used by `removePerson`.
  */
 function removePerson(state: SplitState, personId: PersonId): SplitState {
-  if (state.people.length <= 1) return state;
   const remainingPeople = state.people.filter((person) => person.id !== personId);
   const items = state.items.map((item) => {
     const sharedBy = item.sharedBy?.filter((sharerId) => sharerId !== personId) ?? null;
@@ -137,30 +153,9 @@ function removePerson(state: SplitState, personId: PersonId): SplitState {
     ...state,
     people,
     items,
-    payerIds: payerIds.length > 0 ? payerIds : [people[0].id],
+    payerIds: payerIds.length > 0 || people.length === 0 ? payerIds : [people[0].id],
     paidOverrides,
   };
-}
-
-/**
- * Renames, adds or trims people to match names saved from an earlier visit, keeping existing ids.
- * Returns the new state. Used once after mount to restore the barkada from localStorage.
- */
-function restorePeopleNames(state: SplitState, names: string[]): SplitState {
-  if (names.length === 0) return state;
-  const trimmedState = state.people
-    .slice(names.length)
-    .reduce((current, person) => removePerson(current, person.id), state);
-
-  let nextId = trimmedState.nextId;
-  const percents = equalPercents(names.length);
-  const people: Person[] = names.map((name, index) => {
-    const existingPerson = trimmedState.people[index];
-    return existingPerson
-      ? { ...existingPerson, name, percent: percents[index] }
-      : { id: nextId++, name, percent: percents[index] };
-  });
-  return { ...trimmedState, people, nextId };
 }
 
 /**
@@ -179,10 +174,8 @@ export function splitReducer(state: SplitState, action: SplitAction): SplitState
       return { ...state, merchant: action.merchant, items, extraCharges: toAmountText(action.extraCharges), tipPercent: "0", nextId };
     }
 
-    case "loadDemo": {
-      const { items, nextId } = createItems(demoReceipt.items, state.nextId);
-      return { ...state, merchant: demoReceipt.merchant, items, extraCharges: toAmountText(demoReceipt.extraCharges), tipPercent: "0", nextId };
-    }
+    case "loadDemo":
+      return createDemoState();
 
     case "clearReceipt":
       return { ...state, merchant: "", items: [], extraCharges: "0", tipPercent: "0" };
@@ -230,6 +223,7 @@ export function splitReducer(state: SplitState, action: SplitAction): SplitState
       return {
         ...state,
         people: state.mode === "custom" ? rebalancePercents(people, newPerson.id, 100 / people.length) : people,
+        payerIds: state.payerIds.length > 0 ? state.payerIds : [newPerson.id],
         nextId: state.nextId + 1,
       };
     }
@@ -240,8 +234,6 @@ export function splitReducer(state: SplitState, action: SplitAction): SplitState
     case "removePerson":
       return removePerson(state, action.personId);
 
-    case "restorePeopleNames":
-      return restorePeopleNames(state, action.names);
 
     case "setPersonPercent":
       return { ...state, people: rebalancePercents(state.people, action.personId, action.percent) };

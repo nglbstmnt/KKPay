@@ -46,7 +46,6 @@ export default function HomePage() {
             </div>
           </div>
           <Splitter />
-          <p className="hint" style={{ marginTop: 12 }}>Sample na resibo at pangalan ang laman sa umpisa. Palitan mo lang.</p>
         </section>
 
         <section className="how" id="paano">

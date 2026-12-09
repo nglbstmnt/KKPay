@@ -17,6 +17,7 @@ const lastSharerHint = "Kailangan may kahit isang sisingilin sa bawat item.";
 export function ReceiptPanel({ state, breakdown, dispatch }: SplitterPanelProps) {
   const [itemsHint, setItemsHint] = useState<string | null>(null);
   const isByItem = state.mode === "byItem";
+  const hasItems = state.items.length > 0;
 
   return (
     <section className="panel" aria-labelledby="receipt-heading">
@@ -48,11 +49,10 @@ export function ReceiptPanel({ state, breakdown, dispatch }: SplitterPanelProps)
 
       <div className="items-head">
         <h3>Items</h3>
-        <p className="hint" role="status">{itemsHint ?? (isByItem ? byItemHint : otherModeHint)}</p>
+        {hasItems && <p className="hint" role="status">{itemsHint ?? (isByItem ? byItemHint : otherModeHint)}</p>}
       </div>
 
       <div className={`items${isByItem ? "" : " is-inactive"}`}>
-        {state.items.length === 0 && <p className="hint">Wala pang items. I-scan ang resibo o mag-type.</p>}
         {state.items.map((item, index) => (
           <ItemRow
             key={item.id}

@@ -55,34 +55,38 @@ export function ItemRow({ item, position, people, dispatch, onLastSharerRefused 
         ×
       </button>
 
-      <div className="sharer-chips">
-        <span className="chip-label">Kasama</span>
-        {people.map((person, index) => {
-          const avatarColors = getAvatarColors(index);
-          return (
-            <button key={person.id} className="sharer-chip" type="button" aria-pressed={sharerIds.includes(person.id)} onClick={() => handleSharerToggle(person.id)}>
-              <span className="avatar is-small" style={{ background: avatarColors.fill, color: avatarColors.text }}>{getInitial(person.name)}</span>
-              {getDisplayName(person, index)}
-            </button>
-          );
-        })}
-      </div>
+      {people.length > 0 && (
+        <div className="sharer-chips">
+          <span className="chip-label">Kasama</span>
+          {people.map((person, index) => {
+            const avatarColors = getAvatarColors(index);
+            return (
+              <button key={person.id} className="sharer-chip" type="button" aria-pressed={sharerIds.includes(person.id)} onClick={() => handleSharerToggle(person.id)}>
+                <span className="avatar is-small" style={{ background: avatarColors.fill, color: avatarColors.text }}>{getInitial(person.name)}</span>
+                {getDisplayName(person, index)}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="item-foot">
-        <select
-          className={`payer-select${item.paidBy !== null ? " is-set" : ""}`}
-          value={item.paidBy ?? ""}
-          aria-label={`Sino nagbayad ng item ${position}`}
-          onChange={(event) =>
-            dispatch({ type: "setItemPayer", itemId: item.id, personId: event.target.value ? Number(event.target.value) : null })
-          }
-        >
-          <option value="">Bayad: nag-abono</option>
-          {people.map((person, index) => (
-            <option key={person.id} value={person.id}>Bayad: {getDisplayName(person, index)}</option>
-          ))}
-        </select>
-        {amount > 0 && (
+        {people.length > 0 && (
+          <select
+            className={`payer-select${item.paidBy !== null ? " is-set" : ""}`}
+            value={item.paidBy ?? ""}
+            aria-label={`Sino nagbayad ng item ${position}`}
+            onChange={(event) =>
+              dispatch({ type: "setItemPayer", itemId: item.id, personId: event.target.value ? Number(event.target.value) : null })
+            }
+          >
+            <option value="">Bayad: nag-abono</option>
+            {people.map((person, index) => (
+              <option key={person.id} value={person.id}>Bayad: {getDisplayName(person, index)}</option>
+            ))}
+          </select>
+        )}
+        {amount > 0 && people.length > 0 && (
           <span className="per-sharer">{sharerIds.length > 1 ? `${formatPeso(costPerSharer)} bawat isa` : "Siya lahat"}</span>
         )}
       </div>

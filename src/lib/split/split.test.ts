@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { allocateCents, rebalancePercents } from "./allocation.ts";
 import { computeBreakdown } from "./breakdown.ts";
 import { settleBalances } from "./settlement.ts";
-import { createDemoState, splitReducer } from "./splitReducer.ts";
+import { createDemoState, createEmptyState, splitReducer } from "./splitReducer.ts";
 import type { SplitState } from "./types.ts";
 
 /** Adds up a list of peso amounts in centavos to avoid float noise. Used by the assertions below. */
@@ -87,6 +87,48 @@ describe("computeBreakdown with the demo receipt", () => {
   });
 });
 
+describe("new hatian", () => {
+  it("starts with no items and no barkada", () => {
+    const state = createEmptyState();
+    const breakdown = computeBreakdown(state);
+    assert.deepEqual(state.items, []);
+    assert.deepEqual(state.people, []);
+    assert.deepEqual(state.payerIds, []);
+    assert.equal(breakdown.grandTotal, 0);
+    assert.deepEqual(breakdown.transfers, []);
+  });
+
+  it("makes the first person added the payer", () => {
+    let state = splitReducer(createEmptyState(), { type: "addPerson" });
+    state = splitReducer(state, { type: "addPerson" });
+    assert.deepEqual(state.people.map((person) => person.id), [1, 2]);
+    assert.deepEqual(state.payerIds, [1]);
+  });
+
+  it("can remove everyone, then picks a new payer when someone is added", () => {
+    let state = splitReducer(createEmptyState(), { type: "addPerson" });
+    state = splitReducer(state, { type: "removePerson", personId: 1 });
+    assert.deepEqual(state.people, []);
+    assert.deepEqual(state.payerIds, []);
+    state = splitReducer(state, { type: "addPerson" });
+    assert.deepEqual(state.payerIds, [2]);
+  });
+
+  it("handles items with nobody to split them yet", () => {
+    let state = splitReducer(createEmptyState(), { type: "addItem" });
+    state = splitReducer(state, { type: "updateItem", itemId: state.items[0].id, field: "amount", value: "150" });
+    const breakdown = computeBreakdown(state);
+    assert.equal(breakdown.grandTotal, 150);
+    assert.deepEqual(breakdown.shares, []);
+    assert.deepEqual(breakdown.transfers, []);
+  });
+
+  it("loads the full sample on request", () => {
+    const withFriend = splitReducer(createEmptyState(), { type: "addPerson" });
+    assert.deepEqual(splitReducer(withFriend, { type: "loadDemo" }), createDemoState());
+  });
+});
+
 describe("splitReducer", () => {
   it("never removes the last person sharing an item", () => {
     const demoState = createDemoState();
@@ -113,11 +155,5 @@ describe("splitReducer", () => {
     assert.equal(state.items[2].paidBy, null);
     assert.deepEqual(state.items[2].sharedBy, [2, 4]);
     assert.equal(sumPesos(computeBreakdown(state).shares), 3457.3);
-  });
-
-  it("restores saved names while keeping item references", () => {
-    const state = splitReducer(createDemoState(), { type: "restorePeopleNames", names: ["Ana", "Ben", "Cy"] });
-    assert.deepEqual(state.people.map((person) => person.name), ["Ana", "Ben", "Cy"]);
-    assert.deepEqual(state.items[2].sharedBy, [2, 3]);
   });
 });

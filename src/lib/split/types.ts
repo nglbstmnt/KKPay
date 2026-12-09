@@ -34,7 +34,7 @@ export interface SplitState {
   tipPercent: string;
   mode: SplitMode;
   people: Person[];
-  /** Main payers: they cover every item without a direct `paidBy`. Never empty. */
+  /** Main payers: they cover every item without a direct `paidBy`. Empty only while there are no people. */
   payerIds: PersonId[];
   /** Amount a main payer typed in for the items they covered; missing means "split the rest evenly". */
   paidOverrides: Partial<Record<PersonId, string>>;

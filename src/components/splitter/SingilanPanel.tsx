@@ -20,6 +20,7 @@ export function SingilanPanel({ state, breakdown, dispatch }: SplitterPanelProps
   const totalToCollect = breakdown.transfers.reduce((sum, transfer) => sum + transfer.amount, 0);
   const debtorCount = breakdown.netBalances.filter((balance) => balance < -0.004).length;
   const hasBill = breakdown.grandTotal > 0;
+  const hasPeople = state.people.length > 0;
 
   /** Shows a short message under the buttons for a few seconds. */
   function showToast(message: string) {
@@ -50,11 +51,10 @@ export function SingilanPanel({ state, breakdown, dispatch }: SplitterPanelProps
     }
   }
 
-  const nudge = !hasBill
-    ? "Lagyan ng items para may masingil."
-    : debtorCount === 0
-      ? "Bayad na lahat!"
-      : `${debtorCount} ang may utang${state.payerIds.length > 1 ? `, ${state.payerIds.length} ang nag-abono` : ""}. Ehem.`;
+  const isReady = hasBill && hasPeople;
+  const nudge = debtorCount === 0
+    ? "Bayad na lahat!"
+    : `${debtorCount} ang may utang${state.payerIds.length > 1 ? `, ${state.payerIds.length} ang nag-abono` : ""}. Ehem.`;
 
   return (
     <section className="panel singilan" aria-labelledby="singilan-heading">
@@ -63,14 +63,13 @@ export function SingilanPanel({ state, breakdown, dispatch }: SplitterPanelProps
         <span className="step">3 sa 3</span>
       </div>
 
-      {hasBill && Math.abs(breakdown.paymentGap) > 0.004 && (
+      {isReady && Math.abs(breakdown.paymentGap) > 0.004 && (
         <p className="warning">
           {breakdown.paymentGap < 0 ? "Kulang" : "Sobra"} ng {formatPeso(Math.abs(breakdown.paymentGap))} ang abono kumpara sa total. I-check ang inabono.
         </p>
       )}
       <div className="transfers">
-        {hasBill && breakdown.transfers.length === 0 && <p className="hint">Quits na lahat. Walang singilan.</p>}
-        {!hasBill && <p className="hint">Lagyan ng items para makita kung sino magbabayad kanino.</p>}
+        {isReady && breakdown.transfers.length === 0 && <p className="hint">Quits na lahat. Walang singilan.</p>}
         {breakdown.transfers.map((transfer) => (
           <div className="transfer" key={`${transfer.fromPersonId}-${transfer.toPersonId}`}>
             <span>
@@ -82,7 +81,7 @@ export function SingilanPanel({ state, breakdown, dispatch }: SplitterPanelProps
           </div>
         ))}
       </div>
-      <p className="nudge">{nudge}</p>
+      {isReady && <p className="nudge">{nudge}</p>}
 
       <div className="singilan-actions">
         <button className="btn btn-green" type="button" onClick={handleCopy}>

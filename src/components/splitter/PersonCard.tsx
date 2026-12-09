@@ -16,7 +16,6 @@ interface PersonCardProps {
   showsPaidField: boolean;
   paidText: string;
   paidPlaceholder: number;
-  canRemove: boolean;
   dispatch: Dispatch<SplitAction>;
   /** Called when un-marking would leave nobody as the main payer. */
   onLastPayerRefused: () => void;
@@ -34,7 +33,7 @@ function describeBalance(netBalance: number): { label: string; className: string
  * in custom mode and the paid amount when there are several payers. Used in the Barkada panel.
  */
 export function PersonCard(props: PersonCardProps) {
-  const { person, index, mode, percent, share, netBalance, isPayer, showsPaidField, paidText, paidPlaceholder, canRemove, dispatch, onLastPayerRefused } = props;
+  const { person, index, mode, percent, share, netBalance, isPayer, showsPaidField, paidText, paidPlaceholder, dispatch, onLastPayerRefused } = props;
   const avatarColors = getAvatarColors(index);
   const balance = describeBalance(netBalance);
   const nameLabel = person.name || "siya";
@@ -59,11 +58,9 @@ export function PersonCard(props: PersonCardProps) {
           >
             {isPayer ? "✓ Nag-abono" : "Nag-abono rin?"}
           </button>
-          {canRemove && (
-            <button className="link-button" type="button" aria-label={`Tanggalin si ${nameLabel}`} onClick={() => dispatch({ type: "removePerson", personId: person.id })}>
-              Tanggalin
-            </button>
-          )}
+          <button className="link-button" type="button" aria-label={`Tanggalin si ${nameLabel}`} onClick={() => dispatch({ type: "removePerson", personId: person.id })}>
+            Tanggalin
+          </button>
         </span>
       </div>
       <div className="person-owes">
