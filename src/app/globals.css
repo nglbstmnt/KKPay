@@ -151,6 +151,7 @@ a.btn { text-decoration: none; }
 .paid-field { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px; color: var(--sub); font-weight: 500; padding-top: 10px; border-top: 1px dashed var(--line); }
 .paid-field input { height: 40px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 0 12px; text-align: right; font: 700 15px var(--font-mono), monospace; max-width: 180px; justify-self: end; width: 100%; }
 @media (max-width: 520px) {
+  .fees { grid-template-columns: minmax(0, 1fr); }
   .person-card { grid-template-columns: 40px minmax(0, 1fr); }
   .person-owes { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .share-sum span + span { display: none; }
