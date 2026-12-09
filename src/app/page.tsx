@@ -1,4 +1,5 @@
 import { HatiMark, Logo } from "@/components/Logo";
+import { SiteNav } from "@/components/SiteNav";
 import { Splitter } from "@/components/splitter/Splitter";
 
 const steps = [
@@ -19,14 +20,7 @@ export default function HomePage() {
   return (
     <>
       <header className="wrap">
-        <nav className="site-nav" aria-label="Main">
-          <Logo />
-          <div className="nav-links">
-            <a href="#paano">Paano</a>
-            <a href="#bakit">Bakit KKPay</a>
-            <a className="nav-cta" href="#hatian">Hatian na</a>
-          </div>
-        </nav>
+        <SiteNav />
       </header>
 
       <main>
